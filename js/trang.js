@@ -121,14 +121,19 @@
 
   /* 6. Lọc thư viện: ảnh trượt về chỗ mới */
   {
-    const nut = $$('.kho .chon button'), anh = $$('.luoi figure');
+    const nut = $$('.kho .chon button'), anh = $$('.luoi figure'), luoi = $('.luoi'), them = $('.them');
+    const gon = g => { luoi.classList.toggle('gon', g); them.hidden = !g; }; gon(true);
+    $('button', them).addEventListener('click', () => { gon(false); $('.mo-to', anh[16]).focus({ preventScroll: true }); });
     nut.forEach(b => b.addEventListener('click', () => {
-      const loc = () => { nut.forEach(n => n.setAttribute('aria-pressed', n === b)); anh.forEach(f => { f.hidden = !!b.dataset.loc && f.dataset.nhom !== b.dataset.loc; }); };
+      const loc = () => { gon(!b.dataset.loc); nut.forEach(n => n.setAttribute('aria-pressed', n === b)); anh.forEach(f => { f.hidden = !!b.dataset.loc && f.dataset.nhom !== b.dataset.loc; }); };
       if (it || !document.startViewTransition) return loc();
       anh.forEach((f, i) => { const r = f.getBoundingClientRect(); f.style.viewTransitionName = r.top < innerHeight * 1.5 && r.bottom > -200 || f.hidden ? 'anh-' + i : 'none'; });
-      document.startViewTransition(loc).finished.finally(() => anh.forEach(f => { f.style.viewTransitionName = ''; }));
+      const v = document.startViewTransition(loc); v.ready.catch(() => {}); v.finished.catch(() => {}).then(() => anh.forEach(f => { f.style.viewTransitionName = ''; }));
     }));
   }
+
+  /* Bản đồ: vẽ đường đi rồi đánh dấu tick từng nước */
+  { const k = $('.ban-do'), o = new IntersectionObserver(e => { if (e[0].isIntersecting) { k.classList.add('di'); o.disconnect(); } }, { threshold: .35 }); o.observe(k); }
 
   /* 7. Xem ảnh lớn */
   {
@@ -140,7 +145,7 @@
     };
     $$('.mo-to').forEach(l => l.addEventListener('click', e => {
       if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault();
-      bo = $$('.mo-to', l.closest('[data-bo]')).filter(x => !x.parentNode.hidden); h.classList.toggle('mot', bo.length < 2); mo(bo.indexOf(l)); h.showModal();
+      bo = $$('.mo-to', l.closest('[data-bo]')).filter(x => x.offsetParent); h.classList.toggle('mot', bo.length < 2); mo(bo.indexOf(l)); h.showModal();
     }));
     $$('[data-di]', h).forEach(b => b.addEventListener('click', () => mo(k + +b.dataset.di)));
     h.addEventListener('keydown', e => { if (bo.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) mo(k + (e.key === 'ArrowLeft' ? -1 : 1)); });
