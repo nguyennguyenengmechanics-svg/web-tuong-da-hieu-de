@@ -5,10 +5,17 @@
   const kep = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), muot = t => t * t * (3 - 2 * t);
   document.documentElement.classList.add('co-js');
 
+  /* Đổi ngôn ngữ: sang trang kia đúng mục đang xem, không chạy lại màn mở đầu */
+  let doi = false; try { doi = sessionStorage.getItem('doi-tieng'); sessionStorage.removeItem('doi-tieng'); } catch (e) {}
+  $$('.tieng a').forEach(a => a.addEventListener('click', () => {
+    const m = $$('section[id]').filter(s => s.getBoundingClientRect().top < innerHeight / 2).pop();
+    a.hash = m && scrollY > 80 ? m.id : ''; try { sessionStorage.setItem('doi-tieng', 1); } catch (e) {}
+  }));
+
   /* 1. Mở trang: tấm đá phủ kín ảnh, nứt từ một nhát đục rồi rơi xuống */
   (function () {
     const c = $('#manh-vo'), mo = $('.mo'), anh = $('.mo-anh'), img = $('img', anh), xong = () => { c.hidden = true; };
-    if (it || scrollY > 80) return xong();
+    if (it || doi || location.hash || scrollY > 80) return xong();
     const x = c.getContext('2d'), d = Math.min(devicePixelRatio || 1, 1.5), W = mo.clientWidth, H = mo.clientHeight, h = anh.clientHeight;
     c.width = W * d; c.height = H * d;
     const da = document.createElement('canvas'); da.width = W * d; da.height = h * d;
@@ -97,7 +104,7 @@
 
   /* 4. Lại gần từng pho tượng */
   {
-    const hang = $('#hang'), img = $('img', hang), nut = $$('.chon button'); let dang = nut[0];
+    const hang = $('#hang'), img = $('img', hang), nut = $$('.tuong .chon button'); let dang = nut[0];
     const toi = b => {
       dang = b; nut.forEach(n => n.setAttribute('aria-pressed', n === b));
       const W = hang.clientWidth, H = hang.clientHeight, iw = img.offsetWidth, ih = img.offsetHeight, tl = Math.max(iw / 1920, ih / 880), w = 1920 * tl, hh = 880 * tl;
@@ -109,10 +116,34 @@
     addEventListener('resize', () => toi(dang)); toi(dang);
   }
 
-  /* 5. Xem ảnh lớn */
+  /* 5. Dải ảnh ngang: nút Trước, Tiếp */
+  { const r = $('.ray'); $$('.chuyen [data-di]').forEach(b => b.addEventListener('click', () => r.scrollBy({ left: b.dataset.di * r.clientWidth * .6, behavior: it ? 'auto' : 'smooth' }))); }
+
+  /* 6. Lọc thư viện: ảnh trượt về chỗ mới */
   {
-    const h = $('#hop-anh'), a = $('img', h);
-    $$('.mo-to').forEach(b => b.addEventListener('click', () => { const i = $('img', b); a.src = i.src; a.alt = i.alt; h.showModal(); }));
-    h.addEventListener('click', e => { if (e.target !== a) h.close(); });
+    const nut = $$('.kho .chon button'), anh = $$('.luoi figure');
+    nut.forEach(b => b.addEventListener('click', () => {
+      const loc = () => { nut.forEach(n => n.setAttribute('aria-pressed', n === b)); anh.forEach(f => { f.hidden = !!b.dataset.loc && f.dataset.nhom !== b.dataset.loc; }); };
+      if (it || !document.startViewTransition) return loc();
+      anh.forEach((f, i) => { const r = f.getBoundingClientRect(); f.style.viewTransitionName = r.top < innerHeight * 1.5 && r.bottom > -200 || f.hidden ? 'anh-' + i : 'none'; });
+      document.startViewTransition(loc).finished.finally(() => anh.forEach(f => { f.style.viewTransitionName = ''; }));
+    }));
+  }
+
+  /* 7. Xem ảnh lớn */
+  {
+    const h = $('#hop-anh'), a = $('img', h), chu = $('figcaption', h); let bo = [], k = 0;
+    const mo = n => {
+      k = (n + bo.length) % bo.length; const l = bo[k], i = $('img', l);
+      a.src = i.currentSrc || i.src; a.width = i.naturalWidth || i.width; a.height = i.naturalHeight || i.height; a.alt = i.alt; chu.textContent = $('figcaption', l.parentNode).textContent;
+      const to = new Image(); to.onload = () => { if (bo[k] === l) { a.src = to.src; a.width = to.naturalWidth; a.height = to.naturalHeight; } }; to.src = l.href;
+    };
+    $$('.mo-to').forEach(l => l.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault();
+      bo = $$('.mo-to', l.closest('[data-bo]')).filter(x => !x.parentNode.hidden); h.classList.toggle('mot', bo.length < 2); mo(bo.indexOf(l)); h.showModal();
+    }));
+    $$('[data-di]', h).forEach(b => b.addEventListener('click', () => mo(k + +b.dataset.di)));
+    h.addEventListener('keydown', e => { if (bo.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) mo(k + (e.key === 'ArrowLeft' ? -1 : 1)); });
+    h.addEventListener('click', e => { if (e.target === h || e.target.closest('[data-dong]') || e.target.tagName === 'FIGURE') h.close(); });
   }
 })();
