@@ -167,6 +167,17 @@
   /* Bản đồ: vẽ đường đi rồi đánh dấu tick từng nước */
   { const k = $('.ban-do'), o = new IntersectionObserver(e => { if (e[0].isIntersecting) { k.classList.add('di'); o.disconnect(); } }, { threshold: .35 }); o.observe(k); }
 
+  /* Bản đồ Google: chỉ tải khi khách cuộn gần tới */
+  {
+    const d = $('.duong-bd'), o = new IntersectionObserver(e => {
+      if (!e.some(i => i.isIntersecting)) return; o.disconnect();
+      const f = document.createElement('iframe'); f.title = d.dataset.ten; f.allowFullscreen = true; f.referrerPolicy = 'no-referrer-when-downgrade'; f.src = d.dataset.src; d.append(f);
+    }, { rootMargin: '700px' }); o.observe(d);
+  }
+
+  /* Nút liên hệ nổi: ẩn khi phần Liên hệ đã hiện, vì ở đó có đủ các nút này */
+  new IntersectionObserver(e => $('.noi').classList.toggle('an-di', e[e.length - 1].isIntersecting), { rootMargin: '-45% 0px -45% 0px' }).observe($('#lien-he'));
+
   /* 7. Xem ảnh lớn */
   {
     const h = $('#hop-anh'), a = $('img', h), chu = $('figcaption', h); let bo = [], k = 0;
