@@ -9,7 +9,7 @@
   let doi = false; try { doi = sessionStorage.getItem('doi-tieng'); sessionStorage.removeItem('doi-tieng'); } catch (e) {}
   $$('.tieng a').forEach(a => a.addEventListener('click', () => {
     const m = $$('section[id]').filter(s => s.getBoundingClientRect().top < innerHeight / 2).pop();
-    a.hash = m && scrollY > 80 ? m.id : ''; try { sessionStorage.setItem('doi-tieng', 1); } catch (e) {}
+    a.hash = m && scrollY > 80 ? (m.id === 'thu-vien' && /^#sp-/.test(location.hash) ? location.hash : m.id) : ''; try { sessionStorage.setItem('doi-tieng', 1); } catch (e) {}
   }));
 
   /* 1. Mở trang: tấm đá phủ kín ảnh, nứt từ một nhát đục rồi rơi xuống */
@@ -119,17 +119,49 @@
   /* 5. Dải ảnh ngang: nút Trước, Tiếp */
   { const r = $('.ray'); $$('.chuyen [data-di]').forEach(b => b.addEventListener('click', () => r.scrollBy({ left: b.dataset.di * r.clientWidth * .6, behavior: it ? 'auto' : 'smooth' }))); }
 
-  /* 6. Lọc thư viện: ảnh trượt về chỗ mới */
+  /* 6. Lọc thư viện theo nhóm và theo loại tượng. Địa chỉ dạng #sp-quan-am mở thẳng loại đó */
   {
-    const nut = $$('.kho .chon button'), anh = $$('.luoi figure'), luoi = $('.luoi'), them = $('.them');
+    const nhom = $$('.kho .chon:not(.con) button'), hangCon = $$('.kho .con'), loai = $$('.kho .con button'), anh = $$('.luoi figure'), luoi = $('.luoi'), them = $('.them');
     const gon = g => { luoi.classList.toggle('gon', g); them.hidden = !g; }; gon(true);
     $('button', them).addEventListener('click', () => { gon(false); $('.mo-to', anh[16]).focus({ preventScroll: true }); });
-    nut.forEach(b => b.addEventListener('click', () => {
-      const loc = () => { gon(!b.dataset.loc); nut.forEach(n => n.setAttribute('aria-pressed', n === b)); anh.forEach(f => { f.hidden = !!b.dataset.loc && f.dataset.nhom !== b.dataset.loc; }); };
-      if (it || !document.startViewTransition) return loc();
+    const loc = ma => {
+      const l = loai.find(b => b.dataset.loai === ma), n = nhom.find(b => b.dataset.nhom === (l ? l.parentNode.dataset.nhom : ma)) || nhom[0];
+      const giu = l ? [ma] : (n.dataset.loc || '').split(' ').filter(Boolean);
+      gon(!giu.length); nhom.forEach(b => b.setAttribute('aria-pressed', b === n)); loai.forEach(b => b.setAttribute('aria-pressed', b === l)); hangCon.forEach(h => { h.hidden = h.dataset.nhom !== n.dataset.nhom; });
+      anh.forEach(f => { f.hidden = !!giu.length && !f.dataset.loai.split(' ').some(k => giu.includes(k)); });
+      for (const b of [n, l]) if (b) { const h = b.parentNode; h.scrollLeft = b.offsetLeft - h.offsetLeft - (h.clientWidth - b.offsetWidth) / 2; }
+      return l || n;
+    };
+    const doi = ma => {
+      history.replaceState(null, '', ma ? '#sp-' + ma : location.pathname + location.search);
+      if (it || !document.startViewTransition) return loc(ma);
       anh.forEach((f, i) => { const r = f.getBoundingClientRect(); f.style.viewTransitionName = r.top < innerHeight * 1.5 && r.bottom > -200 || f.hidden ? 'anh-' + i : 'none'; });
-      const v = document.startViewTransition(loc); v.ready.catch(() => {}); v.finished.catch(() => {}).then(() => anh.forEach(f => { f.style.viewTransitionName = ''; }));
-    }));
+      const v = document.startViewTransition(() => { loc(ma); }); v.ready.catch(() => {}); v.finished.catch(() => {}).then(() => anh.forEach(f => { f.style.viewTransitionName = ''; }));
+    };
+    nhom.forEach(b => b.addEventListener('click', () => doi(b.dataset.nhom)));
+    loai.forEach(b => b.addEventListener('click', () => doi(b.getAttribute('aria-pressed') === 'true' ? b.parentNode.dataset.nhom : b.dataset.loai)));
+    const toi = () => {
+      if (!/^#sp-/.test(location.hash)) return;
+      const b = loc(location.hash.slice(4)); $('#kho-td').scrollIntoView({ behavior: 'instant', block: 'start' }); b.focus({ preventScroll: true });
+    };
+    addEventListener('hashchange', toi); toi();
+
+    /* Menu Sản phẩm: trỏ hoặc bấm để mở; trên điện thoại từng nhóm mở ra riêng */
+    const nut = $('.sp-nut'), bang = $('#bang-sp'), xem = $('.sp-xem img'), dau = $('.dau'); let hen = 0, doTro = 0;
+    const hien = f => { const a = f.dataset.anh; if (a && !hep.matches) xem.src = `anh/thu-vien/${a}.jpg`; };
+    const mo = m => { clearTimeout(hen); if (bang.hidden !== m) return; bang.hidden = !m; nut.setAttribute('aria-expanded', m); if (m && xem.getAttribute('src') === 'data:,') hien($('[data-anh]', bang)); };
+    const chuot = e => e.pointerType === 'mouse' && !hep.matches;
+    nut.addEventListener('pointerenter', e => { if (chuot(e)) { clearTimeout(hen); if (bang.hidden) hen = setTimeout(() => { mo(true); doTro = performance.now(); }, 90); } });
+    bang.addEventListener('pointerenter', () => clearTimeout(hen));
+    for (const x of [nut, bang]) x.addEventListener('pointerleave', e => { if (chuot(e)) { clearTimeout(hen); hen = setTimeout(() => mo(false), 320); } });
+    nut.addEventListener('click', () => { clearTimeout(hen); if (bang.hidden || performance.now() - doTro > 600) mo(bang.hidden); });
+    dau.addEventListener('keydown', e => { if (e.key === 'Escape' && !bang.hidden) { mo(false); nut.focus({ preventScroll: true }); } });
+    addEventListener('pointerdown', e => { if (!bang.contains(e.target) && !nut.contains(e.target)) mo(false); });
+    bang.addEventListener('focusout', e => { if (e.relatedTarget && !bang.contains(e.relatedTarget) && e.relatedTarget !== nut) mo(false); });
+    for (const s of ['pointerover', 'focusin']) bang.addEventListener(s, e => { const a = e.target.closest('[data-anh]'); if (a) hien(a); });
+    $$('.cot-mo', bang).forEach(b => b.addEventListener('click', () => b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true')));
+    bang.addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); mo(false); history.pushState(null, '', a.hash || '#sp-'); toi(); });
+    addEventListener('popstate', toi);
   }
 
   /* Bản đồ: vẽ đường đi rồi đánh dấu tick từng nước */
