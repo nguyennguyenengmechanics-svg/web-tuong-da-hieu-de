@@ -208,6 +208,7 @@ dialog.mot [data-di]{display:none}
   :root{--dau:100px}
   .dau{flex-wrap:wrap;gap:0;align-content:center}.ten{font-size:1.35rem;margin-right:auto}
   .dau nav{order:3;width:100%;margin:0;gap:0;justify-content:space-between}.dau nav a{padding:0 6px;margin:0 -6px;font-size:1rem}
+  .dau nav .ve-dau{position:absolute;top:6px;right:calc(var(--le) + 104px);margin:0}
   .sp-nut{padding:0 6px;margin:0 -6px;gap:6px}
   .bang-sp{display:block;padding:6px var(--le) 20px}.cac-cot{display:block}.sp-xem,.dau nav .bang-sp .cot-ten{display:none}
   .cot{border-bottom:1px solid #c3d3e6}
@@ -246,3 +247,7 @@ dialog.mot [data-di]{display:none}
 }
 @media (max-width:420px){.nut-nhom .nut{flex:1 1 100%}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition-duration:.01ms!important;transition-delay:0s!important}}
+
+.dau nav>a,.sp-nut{white-space:nowrap}
+@media (min-width:861px) and (max-width:1000px){.dau{gap:14px}.dau nav{gap:2px;font-size:1rem}}
+@media (max-width:370px){.dau .ten{font-size:1.15rem}.dau nav>a,.dau .sp-nut{font-size:.8125rem}.dau nav .ve-dau{right:calc(var(--le) + 98px)}}

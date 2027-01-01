@@ -12,6 +12,11 @@
     a.hash = m && scrollY > 80 ? (m.id === 'thu-vien' && /^#sp-/.test(location.hash) ? location.hash : m.id) : ''; try { sessionStorage.setItem('doi-tieng', 1); } catch (e) {}
   }));
 
+  /* Trang chủ và tên xưởng: về đầu trang, địa chỉ trở lại như lúc mới vào */
+  $$('a[href="#dau-trang"]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); history.pushState(null, '', location.pathname + location.search); scrollTo({ top: 0, behavior: it ? 'auto' : 'smooth' });
+  }));
+
   /* 1. Mở trang: tấm đá phủ kín ảnh, nứt từ một nhát đục rồi rơi xuống */
   (function () {
     const c = $('#manh-vo'), mo = $('.mo'), anh = $('.mo-anh'), img = $('img', anh), xong = () => { c.hidden = true; };
