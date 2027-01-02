@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tuong-da-hieu-de.onrender.com/sitemap.xml
